@@ -82,6 +82,7 @@ README.md         Projektübersicht und Startanleitung
 - Python 3 (bisher dokumentierte Entwicklungsumgebung: Python 3.13.7 unter macOS)
 - Laufender MySQL-Server und ein Datenbankbenutzer mit den erforderlichen Berechtigungen
 - Zugriff auf das vollständige SQL-Datenbankschema
+- Git
 
 Das Frontend benötigt weder npm noch einen separaten Build-Prozess.
 
@@ -116,12 +117,11 @@ Die lokale Datei `backend/.env` aus der bereitgestellten `.env.example`-Vorlage 
 
 ```dotenv
 DB_HOST=127.0.0.1
-DB_USER=envion_user
-DB_PASSWORD=YOUR_LOCAL_PASSWORD
-DB_NAME=envion_booking
+DB_USER=your_database_user
+DB_PASSWORD=your_database_password
+DB_NAME=terminlogik
 ```
 
-Die Werte sind Beispiele. Die tatsächlichen Zugangsdaten dürfen nicht ins Repository übernommen werden.
 
 ### 5. Backend starten
 

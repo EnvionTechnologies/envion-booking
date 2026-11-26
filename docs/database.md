@@ -1,13 +1,13 @@
 # Datenbankdesign – Envion Booking
 
-Stand: 18. November 2026
+Stand: 26. November 2026
 
 Envion Booking speichert Kundenkontakte, Leistungen, Mitarbeitende und Buchungen
 in der MySQL-Datenbank `terminlogik`. Die sieben Tabellen verwenden InnoDB und
 sind durch Primär- und Fremdschlüssel miteinander verbunden.
 
 Diese Beschreibung wurde mit `SHOW CREATE TABLE` der lokalen Entwicklungsdatenbank,
-[dem vorhandenen SQL-Skript](../datenbank/terminlogik.sql) und dem Backend abgeglichen.
+[dem vorhandenen SQL-Skript](../datenbank/schema.sql) und dem Backend abgeglichen.
 Für den Abgleich wurden ausschließlich Tabellenstrukturen gelesen, keine Kundendaten.
 Die geprüften Tabellen verwenden `utf8mb4` und die Kollation `utf8mb4_0900_ai_ci`.
 
@@ -214,8 +214,30 @@ berücksichtigt werden. Lokale Datenbankdateien und Zugangsdaten gehören nicht 
 Repository. Eine eigene MySQL-Tabelle für Pausen ist eine mögliche spätere
 Vereinheitlichung, aber noch nicht umgesetzt.
 
-## 7. Konfiguration und aktueller Installationsstand
 
+## 7. Datenbankverbindung und Konfiguration
+
+Die Datenbankverbindung wird zentral über das Modul `backend/database.py` verwaltet.
+
+Die Zugangsdaten werden nicht unmittelbar im Quellcode hinterlegt, sondern über Umgebungsvariablen bereitgestellt.
+
+Die Konfigurationsdatei `.env` befindet sich im Hauptverzeichnis des Projekts. Der absolute Pfad wird ausgehend vom Speicherort des Datenbankmoduls ermittelt:
+
+```python
+PROJEKT_ROOT = Path(__file__).resolve().parent.parent
+
+load_dotenv(PROJEKT_ROOT / ".env")
+```
+
+Dadurch erfolgt das Laden der Konfiguration unabhängig vom aktuellen Arbeitsverzeichnis des Prozesses.
+
+Für den Verbindungsaufbau wird die Python-basierte Implementierung von MySQL Connector/Python (`use_pure=True`) verwendet.
+
+Die maximale Wartezeit für den Verbindungsaufbau ist auf zehn Sekunden begrenzt.
+
+Die veröffentlichte Datei `datenbank/schema.sql` enthält ausschließlich die Datenbankstruktur. Personenbezogene Daten, Entwicklungsdaten und Buchungsdaten werden nicht mitgeliefert.
+
+Die Datenbank muss nach der Installation individuell eingerichtet und mit den benötigten Stammdaten befüllt werden.
 
 
 ## 8. Weiterführende Dokumentation

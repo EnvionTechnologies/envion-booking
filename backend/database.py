@@ -1,11 +1,11 @@
 import os
 from pathlib import Path
-
 import mysql.connector
 from dotenv import load_dotenv
 
-# .env aus dem Backend-Ordner laden
-load_dotenv(Path(__file__).resolve().parent / ".env")
+PROJEKT_ROOT = Path(__file__).resolve().parent.parent
+
+load_dotenv(PROJEKT_ROOT / ".env")
 
 
 def datenbank_verbinden():
@@ -14,7 +14,8 @@ def datenbank_verbinden():
         user=os.environ["DB_USER"],
         password=os.environ["DB_PASSWORD"],
         database=os.environ["DB_NAME"],
-        connection_timeout=10
+        connection_timeout=10,
+        use_pure = True
     )
 
 # Was passiert hier:

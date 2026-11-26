@@ -2,7 +2,7 @@
 
 Projekt: Envion Booking  
 Entwickelt mit: Python, FastAPI, MySQL, HTML, CSS, JavaScript  
-Dokumentationsstand: 18.11.2026
+Dokumentationsstand: 26.11.2026
 
 ---
 
@@ -273,7 +273,7 @@ Die Fehlerbehandlung erfolgt über `try`- und `except`-Blöcke. Dabei müssen Da
 
 ---
 
-## 7. REST-API
+## 7 Rest-API
 
 ### 7.1 Verfügbare Endpunkte
 
@@ -309,6 +309,43 @@ Die Antwort enthält unter anderem die neu erzeugte Termin-ID, die berechnete En
 Die Endzeit wird anhand der in der Datenbank hinterlegten Servicedauer automatisch berechnet.
 
 Die verfügbaren Startzeiten werden anhand der Arbeitszeiten des Mitarbeiters, der Servicedauer, vorhandener Abwesenheiten und bereits gebuchter Termine ermittelt.
+
+### 7.3 Implementierung MySQL-Connector 
+
+
+Die Kommunikation zwischen dem FastAPI-Backend und der MySQL-Datenbank erfolgt über die Bibliothek `mysql-connector-python`.
+
+Die Datenbankverbindung wird zentral innerhalb der Funktion `datenbank_verbinden()` in `backend/database.py` aufgebaut.
+
+MySQL Connector/Python unterstützt sowohl eine native C-Erweiterung als auch eine Python-basierte Implementierung des Datenbanktreibers.
+
+Für Envion Booking v1.0 wird explizit die Python-basierte Implementierung verwendet:
+
+```python
+def datenbank_verbinden():
+    return mysql.connector.connect(
+        host=os.environ["DB_HOST"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASSWORD"],
+        database=os.environ["DB_NAME"],
+        connection_timeout=10,
+        use_pure=True
+    )
+```
+
+**Begründung der technischen Entscheidung**
+
+Im Rahmen der Release-Vorbereitung wurde am 26.11.2026 bei der Verwendung der nativen C-Erweiterung auf einem Apple-Silicon-System mit Python 3.13.7 ein Prozessabsturz festgestellt.
+
+Der Absturz trat innerhalb der nativen MySQL-Bibliothek während des Verbindungsaufbaus auf und führte zu einem Segmentation Fault (SIGSEGV).
+
+Durch die explizite Verwendung von `use_pure=True` konnte der betroffene Implementierungspfad umgangen und die Funktionsfähigkeit der Anwendung wiederhergestellt werden.
+
+Die genaue interne Ursache des Absturzes innerhalb der nativen Bibliothek wurde nicht abschließend untersucht.
+
+Die Python-basierte Implementierung wurde für Version 1.0 zugunsten der beobachteten Laufzeitstabilität gewählt. Potenzielle Performanceunterschiede gegenüber der nativen Implementierung wurden bislang nicht quantitativ untersucht.
+
+Eine erneute Evaluierung der nativen Implementierung kann im Rahmen zukünftiger Versionen erfolgen.
 
 
 ## 8. Datenbanktransaktionen
@@ -428,11 +465,6 @@ Arbeitet ein Mitarbeiter beispielsweise von 08:00 Uhr bis 15:00 Uhr und dauert e
 
 Die Tests überprüfen, ob die Funktion die möglichen Startzeiten korrekt berechnet und die Grenzen des Arbeitszeitintervalls berücksichtigt.
 
-**Bisheriges Testergebnis**
-
-Beim zuletzt dokumentierten vollständigen Pytest-Lauf wurden 35 Testfälle erfolgreich ausgeführt.
-
-Dieses Ergebnis bezieht sich ausschließlich auf die zu diesem Zeitpunkt ausgeführten Testfälle. Es stellt keine vollständige Überprüfung aller Systemkomponenten dar.
 
 **Konvertierung von Zeitwerten**
 
@@ -441,6 +473,16 @@ Die Funktion `timedelta_zu_time()` dient der Umwandlung von Zeitwerten des Typs 
 Die Funktion berechnet anhand der Gesamtsekunden die entsprechenden Stunden, Minuten und Sekunden.
 
 Die Tests überprüfen die korrekte Umwandlung gültiger Zeitwerte sowie den Umgang mit ungültigen Zeitwerten außerhalb eines Tages. Bei unzulässigen Werten wird eine `ValueError`-Exception ausgelöst.
+
+**Testergebnis**
+
+Am 26.11.2026 bestanden alle 35 Testfälle aus
+`tests/test_buchungslogik.py`.
+
+Ergebnis: `35 passed`
+
+Dieses Ergebnis bezieht sich ausschließlich auf die
+Tests der zentralen Buchungslogik.
 
 **Laden bestehender Termine**
 
@@ -511,7 +553,7 @@ Diese Tests verwenden teilweise betriebssystemspezifische Komponenten. Insbesond
 
 Bei der Auswertung ist deshalb neben der Anzahl erfolgreicher Tests auch auf übersprungene oder fehlgeschlagene Testfälle zu achten.
 
-# 9.5 Bekannte Testlücken
+### 9.5 Bekannte Testlücken
 
 **Datenzugriffsfunktionen und erweiterte Buchungslogik**
 
@@ -525,29 +567,29 @@ Weitere automatisierte Tests sind insbesondere für folgende Funktionsbereiche v
 
 Die Erweiterung dieser Testabdeckung ist für zukünftige Versionen von Envion Booking vorgesehen.
 
-# Parallele Buchungsanfragen
+### Parallele Buchungsanfragen
 
 Die gleichzeitige Erstellung überlappender Termine durch unterschiedliche Kunden wurde noch nicht ausreichend durch automatisierte Parallelitätstests abgesichert.
 
 Insbesondere muss überprüft werden, ob konkurrierende Datenbanktransaktionen unter bestimmten Bedingungen zu einer Doppelbuchung führen können.
 
-# Datenbankintegration
+### Datenbankintegration
 
 Die vollständige Buchungskette einschließlich Datenbankzugriffen, Transaktionsverarbeitung, INSERT-Anweisungen und Rollback-Verhalten benötigt zusätzliche automatisierte Integrationstests mit einer isolierten Testdatenbank.
 
-# API-Validierung
+### API-Validierung
 
 Für die REST-Endpunkte sind weitere systematische Tests vorgesehen, insbesondere für ungültige Anfragen, fehlerhafte Eingabedaten und erwartete HTTP-Statuscodes.
 
-# Zeitliche Randfälle
+### Zeitliche Randfälle
 
 Zusätzliche Tests sollen unter anderem untersuchen, ob Termine und Abwesenheiten, die unmittelbar aneinandergrenzen, korrekt behandelt werden.
 
-# Mitarbeiter- und Servicezuordnung
+### Mitarbeiter- und Servicezuordnung
 
 Die Ablehnung ungültiger Mitarbeiter-Service-Kombinationen sowie deaktivierter Mitarbeitender soll durch weitere automatisierte Tests abgesichert werden.
 
-# Browser- und Systemtests
+### Browser- und Systemtests
 
 Für die vollständigen Buchungsabläufe sind zusätzliche Tests unter realistischen Bedingungen sinnvoll, insbesondere mit echten Browsern und unterschiedlichen Bildschirmgrößen.
 
@@ -571,7 +613,8 @@ Die MySQL-Datenbank muss eingerichtet und erreichbar sein. Außerdem müssen die
 Das Frontend basiert auf HTML, CSS und Vanilla JavaScript. Ein zusätzliches Frontend-Framework oder ein Build-Prozess wird nicht benötigt.
 
 ### 10.2 Konfiguration
-Die Datenbankkonfiguration von Envion Booking erfolgt über Umgebungsvariablen in der Datei `backend/.env`.
+
+Die Datenbankkonfiguration von Envion Booking erfolgt über Umgebungsvariablen in der Datei `.env` im Hauptverzeichnis des Projekts.
 
 Für die Verbindung mit MySQL werden folgende Variablen benötigt:
 
@@ -580,11 +623,19 @@ Für die Verbindung mit MySQL werden folgende Variablen benötigt:
 - `DB_PASSWORD`: Passwort des Datenbankbenutzers
 - `DB_NAME`: Name der Datenbank
 
-Für die Weitergabe des Projekts soll eine Datei `.env.example` bereitgestellt werden. Sie enthält die erforderlichen Variablennamen, jedoch keine vertraulichen Zugangsdaten.
-Nach dem Klonen des Repositories kopiert der Entwickler diese Vorlage in eine lokale `.env`-Datei und trägt seine eigenen Datenbankzugangsdaten ein.
-Zusätzlich muss eine lokale MySQL-Datenbank mit dem erforderlichen Tabellenschema eingerichtet werden. Das Datenbankschema soll hierfür als SQL-Datei bereitgestellt werden.
+Im Hauptverzeichnis wird eine Datei `.env.example` bereitgestellt. Sie enthält die erforderlichen Variablennamen, jedoch keine vertraulichen Zugangsdaten.
 
-Die tatsächliche `.env`-Datei wird durch `.gitignore` vom Versionsmanagement ausgeschlossen, damit keine Zugangsdaten im öffentlichen Repository gespeichert werden.
+Nach dem Klonen des Repositories wird die Konfigurationsvorlage kopiert:
+
+```bash
+cp .env.example .env
+```
+
+Anschließend werden die eigenen Datenbankzugangsdaten eingetragen.
+
+Das Datenbankschema wird über die Datei `datenbank/schema.sql` bereitgestellt. Es enthält keine Entwicklungs- oder Kundendaten.
+
+Die tatsächliche `.env`-Datei wird durch `.gitignore` vom Versionsmanagement ausgeschlossen.
 
 ### 10.3 Backend starten
 
@@ -666,13 +717,3 @@ Envion Booking ist ausschließlich als Entwicklungs- und Demonstartionsprojekt v
 
 
 
-## 12. Änderungen vom 18.11.2026
-
-Die Terminübersicht verwendet jetzt `GET /termine`. Die technische
-Verbindungsübersicht ist ausschließlich unter Einstellungen erreichbar.
-Tägliche Pausen werden in `backend/daily_breaks.py` gespeichert und durchgesetzt;
-der Frontend-Proxy enthält keine Pausenlogik mehr. Die lokale SQLite-Sperre
-serialisiert Buchungen und Pausenänderungen bei gemeinsamer Konfigurationsdatei.
-Die Aussagen zu fehlender serverübergreifender Absicherung in Abschnitt 8 bleiben
-relevant. Details, entfernte Bestandteile und Prüfungen:
-[Änderungsdokumentation](aenderungen-2026-11-18.md).
